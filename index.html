@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>未闻花名 · 网址导航</title>
+  <link id="dynamicFavicon" rel="icon" href="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f338.svg" />
+  <style>
+    :root{
+      --bg1:#eaf7ff;
+      --bg2:#f8fcff;
+      --main:#8ecae6;
+      --deep:#5aa9c9;
+      --text:#2f4f5f;
+      --card:rgba(255,255,255,.75);
+      --glass: blur(10px);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+      color:var(--text);
+      background:
+        linear-gradient(rgba(234,247,255,.72), rgba(248,252,255,.85)),
+        url('https://images.unsplash.com/photo-1502082553048-f009c37129b9?q=80&w=1974&auto=format&fit=crop')
+        center/cover fixed no-repeat;
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+
+    /* 花朵飘落画布 */
+    #petalCanvas{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+    }
+
+    .container{
+      position:relative;
+      z-index:2;
+      width:min(1160px, 92%);
+      margin:20px auto 36px;
+    }
+
+    .top{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:16px 18px;
+      background:var(--card);
+      border-radius:16px;
+      backdrop-filter:var(--glass);
+      box-shadow:0 8px 24px rgba(90,169,201,.18);
+    }
+    h1{margin:0;font-size:24px;letter-spacing:1px}
+    .sub{margin-top:6px;opacity:.85;font-size:13px}
+
+    .btn{
+      border:none;
+      background:linear-gradient(135deg,var(--main),var(--deep));
+      color:#fff;
+      border-radius:10px;
+      padding:10px 14px;
+      cursor:pointer;
+      font-size:14px;
+    }
+    .btn.gray{background:#7f8c8d}
+    .btn.red{background:#e74c3c}
+
+    .search{
+      margin:14px 0 20px;
+      background:var(--card);
+      border-radius:14px;
+      padding:12px;
+      backdrop-filter:var(--glass);
+    }
+    .search input{
+      width:100%;
+      border:none;
+      outline:none;
+      padding:12px;
+      border-radius:10px;
+      font-size:15px;
+      background:rgba(255,255,255,.9);
+      color:var(--text);
+    }
+
+    .section{
+      margin-bottom:18px;
+      background:var(--card);
+      border-radius:16px;
+      padding:14px;
+      backdrop-filter:var(--glass);
+      box-shadow:0 8px 20px rgba(90,169,201,.12);
+    }
+    .section h2{
+      margin:4px 4px 12px;
+      font-size:18px;
+      color:#3c7ea1;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+      gap:12px;
+    }
+
+    .card{
+      background:rgba(255,255,255,.78);
+      border-radius:12px;
+      padding:12px;
+      cursor:pointer;
+      transition:.2s;
+      border:1px solid rgba(142,202,230,.35);
+      position:relative;
+      overflow:hidden;
+    }
+    .card:hover{
+      transform:translateY(-2px);
+      background:rgba(255,255,255,.96);
+      box-shadow:0 6px 16px rgba(90,169,201,.2);
+    }
+
+    .card-top{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      margin-bottom:7px;
+    }
+
+    .site-icon{
+      width:28px;height:28px;
+      border-radius:8px;
+      display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#d2efff,#bce5ff);
+      color:#2c607a;
+      font-size:16px;
+      flex-shrink:0;
+      overflow:hidden;
+      border:1px solid rgba(90,169,201,.22);
+    }
+    .site-icon img{
+      width:100%;height:100%;object-fit:cover;border-radius:8px;
+    }
+
+    .title{font-weight:700;line-height:1.2}
+    .desc{
+      font-size:13px;
+      opacity:.82;
+      margin-bottom:6px;
+      min-height:18px;
+    }
+    .url{
+      font-size:12px;
+      color:#2f6b89;
+      word-break:break-all;
+    }
+
+    footer{
+      text-align:center;
+      margin-top:16px;
+      font-size:13px;
+      opacity:.78;
+    }
+
+    /* 后台 */
+    .mask{
+      position:fixed; inset:0;
+      background:rgba(0,0,0,.35);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:99;
+      padding:14px;
+    }
+    .panel{
+      width:min(980px, 100%);
+      max-height:92vh;
+      overflow:auto;
+      background:#fff;
+      border-radius:14px;
+      padding:16px;
+    }
+    .panel h3{margin:0 0 8px}
+    .tips{
+      font-size:12px;
+      color:#666;
+      margin:8px 0 12px;
+      line-height:1.65;
+    }
+    .editor-title{
+      margin:10px 0 6px;
+      font-size:14px;
+      font-weight:700;
+      color:#2f4f5f;
+    }
+    textarea{
+      width:100%;
+      min-height:180px;
+      border:1px solid #ddd;
+      border-radius:10px;
+      padding:10px;
+      font-family:Consolas, monospace;
+      font-size:13px;
+      resize:vertical;
+    }
+    #jsonEditor{min-height:320px}
+    .actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:12px;
+    }
+
+    /* 点击绽放 */
+    .bloom{
+      position:fixed;
+      width:10px;height:10px;
+      pointer-events:none;
+      z-index:100;
+    }
+    .bloom .pet{
+      position:absolute;
+      width:8px;height:14px;
+      background:radial-gradient(circle at 30% 30%, #fff, #ffd1e8 65%, #ffaad0);
+      border-radius:10px 10px 10px 10px / 14px 14px 8px 8px;
+      left:1px;top:-2px;
+      transform-origin:4px 18px;
+      animation:petalFly .9s ease-out forwards;
+      opacity:.95;
+    }
+    @keyframes petalFly{
+      to{
+        transform:translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(.8);
+        opacity:0;
+      }
+    }
+
+    @media (max-width:700px){
+      h1{font-size:20px}
+      .sub{font-size:12px}
+      .top{padding:14px}
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .card{padding:10px}
+      .site-icon{width:24px;height:24px;font-size:14px}
+    }
+
+    @media (max-width:430px){
+      .grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="petalCanvas"></canvas>
+
+  <div class="container">
+    <div class="top">
+      <div>
+        <h1 id="siteTitle">未闻花名 · 网址导航</h1>
+        <div class="sub" id="siteSlogan">那天所看见的花，如今依然绽放。</div>
+      </div>
+      <button class="btn" id="openAdmin">后台管理</button>
+    </div>
+
+    <div class="search">
+      <input id="searchInput" placeholder="搜索网站名称 / 描述 / URL..." />
+    </div>
+
+    <div id="siteContainer"></div>
+    <footer id="footerText">Anime Style Navigation · Anohana Theme</footer>
+  </div>
+
+  <!-- 后台面板 -->
+  <div class="mask" id="mask">
+    <div class="panel">
+      <h3>后台管理（配置 + 网址数据）</h3>
+      <div class="tips">
+        1）先编辑“站点配置JSON”（标题、favicon等）<br/>
+        2）再编辑“导航数据JSON”（分类、网址、图标）<br/>
+        3）网址图标 icon 支持：Emoji（如 🌸）或图片链接（https://...png/svg）<br/>
+        默认密码：<b>anohana123</b>
+      </div>
+
+      <div class="editor-title">站点配置 JSON</div>
+      <textarea id="configEditor"></textarea>
+
+      <div class="editor-title">导航数据 JSON</div>
+      <textarea id="jsonEditor"></textarea>
+
+      <div class="actions">
+        <button class="btn" id="saveBtn">保存并应用</button>
+        <button class="btn gray" id="formatBtn">格式化JSON</button>
+        <button class="btn red" id="closeBtn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /************* 配置区 *************/
+    const ADMIN_PASSWORD = "anohana123";
+    const STORAGE_KEY = "anohana_nav_data_v2";
+    const CONFIG_KEY = "anohana_site_config_v2";
+
+    const defaultConfig = {
+      title: "未闻花名 · 网址导航",
+      slogan: "那天所看见的花，如今依然绽放。",
+      footer: "Anime Style Navigation · Anohana Theme",
+      favicon: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f338.svg"
+    };
+
+    const defaultData = [
+      {
+        category: "服务器项目",
+        sites: [
+          { name: "飞牛", url: "http://668988.xyz:5666", desc: "系统", icon: "💽" },
+          { name: "网盘", url: "http://668988.xyz:2233", desc: "Openlist", icon: "💾" },
+          { name: "影片", url: "http://668988.xyz:3000", desc: "一般般的清晰度", icon: "🎞" },
+          { name: "软路由", url: "http://op.668988.xyz:233", desc: "openwrt", icon: "📡" },
+          { name: "自动签到", url: "http://668988.xyz:7070", desc: "emby打卡", icon: "📝" },
+          { name: "青龙面板", url: "http://668988.xyz:5700", desc: "自动程序", icon: "🐉" }
+        ]
+      },
+      {
+        category: "常用工具",
+        sites: [
+          { name: "Google", url: "https://www.google.com", desc: "全球搜索引擎", icon: "🔎" },
+          { name: "GitHub", url: "https://github.com", desc: "代码托管平台", icon: "https://github.githubassets.com/favicons/favicon.svg" },
+          { name: "Figma", url: "https://www.figma.com", desc: "在线设计工具", icon: "🎨" }
+        ]
+      },
+      {
+        category: "影音娱乐",
+        sites: [
+          { name: "Bilibili", url: "https://www.bilibili.com", desc: "b站", icon: "📺" },
+          { name: "YouTube", url: "https://www.youtube.com", desc: "海外视频平台", icon: "▶️" },
+          { name: "网易云音乐", url: "https://music.163.com", desc: "在线听歌", icon: "🎵" }
+        ]
+      }
+    ];
+    /*********************************/
+
+    const $ = (s) => document.querySelector(s);
+    const siteContainer = $("#siteContainer");
+    const searchInput = $("#searchInput");
+    const openAdmin = $("#openAdmin");
+    const mask = $("#mask");
+    const jsonEditor = $("#jsonEditor");
+    const configEditor = $("#configEditor");
+
+    function getConfig(){
+      const raw = localStorage.getItem(CONFIG_KEY);
+      if(!raw){
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(defaultConfig, null, 2));
+        return defaultConfig;
+      }
+      try { return JSON.parse(raw); } catch { return defaultConfig; }
+    }
+
+    function setConfig(config){
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(config, null, 2));
+    }
+
+    function getData(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw){
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData, null, 2));
+        return defaultData;
+      }
+      try { return JSON.parse(raw); } catch { return defaultData; }
+    }
+
+    function setData(data){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data, null, 2));
+    }
+
+    function safeUrl(url){
+      let u = (url || "").trim();
+      if(!/^https?:\/\//i.test(u)) u = "https://" + u;
+      return u;
+    }
+
+    function getDomain(url){
+      try{
+        return new URL(safeUrl(url)).hostname;
+      }catch{
+        return "";
+      }
+    }
+
+    function isImageUrl(str=""){
+      return /^(https?:\/\/|\/|data:image)/i.test(str) || /\.(png|jpg|jpeg|webp|svg|ico)(\?.*)?$/i.test(str);
+    }
+
+    function iconHtml(site){
+      const icon = (site.icon || "").trim();
+      if(icon){
+        if(isImageUrl(icon)){
+          return `<div class="site-icon"><img src="${icon}" alt="${site.name}" onerror="this.parentElement.innerText='🌐'"></div>`;
+        }
+        return `<div class="site-icon">${icon}</div>`; // emoji / 文本
+      }
+      const domain = getDomain(site.url);
+      if(domain){
+        const auto = `https://www.google.com/s2/favicons?sz=64&domain=${domain}`;
+        return `<div class="site-icon"><img src="${auto}" alt="${site.name}" onerror="this.parentElement.innerText='🌐'"></div>`;
+      }
+      return `<div class="site-icon">🌐</div>`;
+    }
+
+    function applySiteConfig(){
+      const cfg = getConfig();
+      $("#siteTitle").textContent = cfg.title || defaultConfig.title;
+      $("#siteSlogan").textContent = cfg.slogan || "";
+      $("#footerText").textContent = cfg.footer || "";
+      document.title = cfg.title || defaultConfig.title;
+      const fav = cfg.favicon || defaultConfig.favicon;
+      $("#dynamicFavicon").setAttribute("href", fav);
+    }
+
+    function render(data, keyword=""){
+      const kw = keyword.trim().toLowerCase();
+      siteContainer.innerHTML = "";
+
+      data.forEach(section => {
+        const sites = Array.isArray(section.sites) ? section.sites : [];
+        const filtered = sites.filter(s => {
+          const text = `${s.name||""} ${s.desc||""} ${s.url||""}`.toLowerCase();
+          return !kw || text.includes(kw);
+        });
+        if(!filtered.length) return;
+
+        const sec = document.createElement("div");
+        sec.className = "section";
+        sec.innerHTML = `<h2>${section.category || "未分类"}</h2><div class="grid"></div>`;
+        const grid = sec.querySelector(".grid");
+
+        filtered.forEach(site => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+            <div class="card-top">
+              ${iconHtml(site)}
+              <div class="title">${site.name || "未命名站点"}</div>
+            </div>
+            <div class="desc">${site.desc || ""}</div>
+            <div class="url">${site.url || ""}</div>
+          `;
+          card.addEventListener("click", () => window.open(safeUrl(site.url || ""), "_blank"));
+          grid.appendChild(card);
+        });
+
+        siteContainer.appendChild(sec);
+      });
+
+      if(!siteContainer.innerHTML){
+        siteContainer.innerHTML = `<div class="section"><h2>暂无匹配结果</h2></div>`;
+      }
+    }
+
+    // 初始化渲染
+    applySiteConfig();
+    render(getData());
+
+    // 搜索
+    searchInput.addEventListener("input", e => {
+      render(getData(), e.target.value);
+    });
+
+    // 后台
+    openAdmin.addEventListener("click", () => {
+      const p = prompt("请输入后台密码：");
+      if(p !== ADMIN_PASSWORD) return alert("密码错误");
+      configEditor.value = JSON.stringify(getConfig(), null, 2);
+      jsonEditor.value = JSON.stringify(getData(), null, 2);
+      mask.style.display = "flex";
+    });
+
+    $("#closeBtn").onclick = () => mask.style.display = "none";
+
+    $("#formatBtn").onclick = () => {
+      try{
+        const cfg = JSON.parse(configEditor.value);
+        const obj = JSON.parse(jsonEditor.value);
+        configEditor.value = JSON.stringify(cfg, null, 2);
+        jsonEditor.value = JSON.stringify(obj, null, 2);
+      }catch{
+        alert("JSON 格式有误，无法格式化");
+      }
+    };
+
+    $("#saveBtn").onclick = () => {
+      try{
+        const cfg = JSON.parse(configEditor.value);
+        const obj = JSON.parse(jsonEditor.value);
+        if(!Array.isArray(obj)) throw new Error("导航数据顶层必须是数组");
+        setConfig(cfg);
+        setData(obj);
+        applySiteConfig();
+        render(getData(), searchInput.value);
+        mask.style.display = "none";
+        alert("保存成功");
+      }catch(e){
+        alert("保存失败：" + e.message);
+      }
+    };
+
+    /******** 花朵飘落动画 ********/
+    (function petalFall(){
+      const canvas = document.getElementById("petalCanvas");
+      const ctx = canvas.getContext("2d");
+      let w=0,h=0,dpr=window.devicePixelRatio||1;
+      let petals=[];
+
+      function resize(){
+        w = window.innerWidth; h = window.innerHeight;
+        dpr = window.devicePixelRatio || 1;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+
+        const count = Math.max(18, Math.min(48, Math.floor(w / 35)));
+        petals = Array.from({length:count}, () => createPetal(true));
+      }
+
+      function createPetal(init=false){
+        return {
+          x: Math.random()*w,
+          y: init ? Math.random()*h : -20,
+          size: 10 + Math.random()*12,
+          vy: 0.5 + Math.random()*1.2,
+          vx: -0.4 + Math.random()*0.8,
+          sway: Math.random()*Math.PI*2,
+          rot: Math.random()*Math.PI*2,
+          vr: -0.02 + Math.random()*0.04,
+          alpha: 0.45 + Math.random()*0.45,
+          hue: 320 + Math.random()*30
+        };
+      }
+
+      function drawPetal(p){
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+
+        // 简单五瓣花瓣片
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = `hsl(${p.hue} 80% 84%)`;
+        for(let i=0;i<5;i++){
+          ctx.rotate((Math.PI*2)/5);
+          ctx.beginPath();
+          ctx.ellipse(0, p.size*0.42, p.size*0.24, p.size*0.5, 0, 0, Math.PI*2);
+          ctx.fill();
+        }
+
+        // 花心
+        ctx.globalAlpha = Math.min(1, p.alpha+0.2);
+        ctx.fillStyle = "rgba(255,235,160,.9)";
+        ctx.beginPath();
+        ctx.arc(0,0,p.size*0.14,0,Math.PI*2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function tick(){
+        ctx.clearRect(0,0,w,h);
+
+        for(let i=0;i<petals.length;i++){
+          const p = petals[i];
+          p.sway += 0.015;
+          p.x += p.vx + Math.sin(p.sway)*0.45;
+          p.y += p.vy;
+          p.rot += p.vr;
+
+          if(p.y > h+24 || p.x < -40 || p.x > w+40){
+            petals[i] = createPetal(false);
+            continue;
+          }
+          drawPetal(p);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      tick();
+    })();
+
+    /******** 点击绽放（鼠标+触屏） ********/
+    function createBloom(x, y){
+      const bloom = document.createElement("div");
+      bloom.className = "bloom";
+      bloom.style.left = x + "px";
+      bloom.style.top = y + "px";
+
+      const n = 10;
+      for(let i=0;i<n;i++){
+        const pet = document.createElement("span");
+        pet.className = "pet";
+        const ang = (Math.PI*2*i)/n + Math.random()*0.2;
+        const dist = 22 + Math.random()*34;
+        const tx = Math.cos(ang)*dist;
+        const ty = Math.sin(ang)*dist;
+        const rot = (-180 + Math.random()*360) + "deg";
+        pet.style.setProperty("--tx", tx.toFixed(1)+"px");
+        pet.style.setProperty("--ty", ty.toFixed(1)+"px");
+        pet.style.setProperty("--rot", rot);
+        pet.style.transform = `rotate(${(i*36)}deg)`;
+        bloom.appendChild(pet);
+      }
+      document.body.appendChild(bloom);
+      setTimeout(()=>bloom.remove(), 950);
+    }
+
+    document.addEventListener("click", (e) => {
+      createBloom(e.clientX, e.clientY);
+    });
+
+    document.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      if(t) createBloom(t.clientX, t.clientY);
+    }, {passive:true});
+  </script>
+</body>
+</html>
